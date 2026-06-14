@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solopreneur Tools M001</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            color: #1e293b;
+        }
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        @media (max-width: 1024px) {
+            .dashboard-container { grid-template-columns: 1fr; }
+        }
+        header {
+            grid-column: 1 / -1;
+            background-color: #1e293b;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { margin: 0; font-size: 24px; font-weight: 700; }
+        header p { margin: 5px 0 0 0; opacity: 0.8; font-size: 14px; }
+        
+        .board-column {
+            background: #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 500px;
+        }
+        .column-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e3a8a;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .input-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .integration-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            padding: 10px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .integration-box span {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+        }
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        input, textarea {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        input:focus, textarea:focus { border-color: #3b82f6; }
+        
+        button {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s, opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        
+        .btn-reset { background-color: #ef4444; padding: 8px 16px; font-size: 13px; }
+        .btn-save { background-color: #3b82f6; width: 100%; font-size: 14px; }
+        .btn-receipt { background-color: #1e3a8a; }
+        .btn-read { background-color: #8b5cf6; }
+        .btn-export-schedule { background-color: #10b981; font-size: 12px; padding: 6px 12px; }
+        .btn-action { background-color: #4f46e5; width: 100%; margin-top: 5px; padding: 8px; }
+        .btn-danger-card { background-color: #ef4444; padding: 4px 8px; font-size: 11px; }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            max-height: 600px;
+        }
+        .trello-card {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .col-ideas .trello-card { border-left-color: #a855f7; }
+        .col-todo .trello-card { border-left-color: #ef4444; }
+        .col-timebox .trello-card { border-left-color: #10b981; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .card-title-text { font-weight: 600; font-size: 14px; color: #0f172a; }
+        .card-desc { font-size: 12px; color: #64748b; line-height: 1.4; }
+        .time-badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; width: fit-content; }
+        .empty-text { color: #64748b; text-align: center; font-size: 13px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header>
+        <div>
+            <h1>⚡ Solopreneur Tools M001</h1>
+            <p>Hari yang baik adalah hari yang direncanakan</p>
+        </div>
+        <button onclick="clearAllData()" class="btn-reset">🔄 Reset</button>
+    </header>
+
+    <div class="board-column col-ideas">
+        <h3 class="column-title">💡 1. IDEA BANK</h3>
+        <div class="input-box">
+            <input type="text" id="ideaTitle" placeholder="Your Idea">
+            <textarea id="ideaDesc" rows="2" placeholder="Details of your Idea"></textarea>
+            <button onclick="addIdea()" class="btn-save">Save</button>
+            
+            <div class="integration-box">
+                <span>📱 Export/ Import your Idea</span>
+                <div class="btn-group">
+                    <button class="btn-receipt" onclick="exportIdeasToBillFormat()">📩 Get Receipt</button>
+                    <button class="btn-read" onclick="importFromBillFormat()">📥 Read Receipt</button>
+                </div>
+            </div>
+        </div>
+        <div class="card-list" id="ideaList"></div>
+    </div>
+
+    <div class="board-column col-todo">
+        <h3 class="column-title">✅ 2. URGENT & IMPORTANT TO DO</h3>
+        <div class="input-box">
+            <input type="text" id="todoInput" placeholder="Add a direct custom task...">
+            <button onclick="addTodo()" class="btn-save" style="background-color: #3b82f6;">Add Custom Task</button>
+        </div>
+        <div class="card-list" id="todoList"></div>
+    </div>
+
+    <div class="board-column col-timebox">
+        <div class="column-title">
+            <span>⏰ 3. TIME BOXING SCHEDULE</span>
+            <button class="btn-export-schedule" onclick="exportTimeboxToBillFormat()">📩 Export</button>
+        </div>
+        <div class="card-list" id="timeboxList" style="margin-top: 10px;"></div>
+    </div>
+</div>
+
+<script>
+    let state = { ideas: [], todo: [], timebox: [] };
+
+    window.onload = function() {
+        const localData = localStorage.getItem('solopreneur_tools_state');
+        if (localData) state = JSON.parse(localData);
+        renderAll();
+    };
+
+    function syncStorage() {
+        localStorage.setItem('solopreneur_tools_state', JSON.stringify(state));
+    }
+
+    function renderAll() {
+        renderIdeas();
+        renderTodo();
+        renderTimebox();
+    }
+
+    // --- 1. IDEA BANK SYSTEM ---
+    function addIdea() {
+        const title = document.getElementById('ideaTitle').value.trim();
+        const desc = document.getElementById('ideaDesc').value.trim();
+        if (!title) return;
+
+        state.ideas.push({ id: Date.now() + Math.random(), title, desc });
+        document.getElementById('ideaTitle').value = '';
+        document.getElementById('ideaDesc').value = '';
+        syncStorage(); renderIdeas();
+    }
+
+    function renderIdeas() {
+        const container = document.getElementById('ideaList');
+        container.innerHTML = state.ideas.length === 0 ? '<p class="empty-text">Vault empty.</p>' : '';
+        
+        state.ideas.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'trello-card';
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="card-title-text">${item.title}</span>
+                    <button class="btn-danger-card" onclick="deleteItem('ideas', ${item.id})">✕</button>
+                </div>
+                ${item.desc ? `<div class="card-desc">${item.desc}</div>` : ''}
+                <button class="btn-action" onclick="pipelineToTodo(${item.id})">⚡ Move to To-Do ➔</button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // --- RECEIPTS GENERATION (IDEA BANK) ---
+    function exportIdeasToBillFormat() {
+        if (state.ideas.length === 0) {
+            alert("Your Idea Vault is empty.");
+            return;
+        }
+        const dateStr = new Date().toLocaleDateString('id-ID');
+        const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        
+        let bill = `\`\`\`\n`;
+        bill += `================================\n`;
+        bill += `       IDEA VAULT RECEIPT       \n`;
+        bill += `================================\n`;
+        bill += `Date: ${dateStr}      Time: ${timeStr}\n`;
+        bill += `Reg No: IV-${Math.floor(1000 + Math.random() * 9000)}\n`;
+        bill += `--------------------------------\n`;
+
+        state.ideas.forEach((item, idx) => {
+            let num = String(idx + 1).padStart(2, '0');
+            bill += `${num}. [IDEA] ${item.title.toUpperCase()}\n`;
+            if (item.desc) {
+                bill += `    >> Note: ${item.desc}\n`;
+            }
+            bill += `--------------------------------\n`;
+        });
+
+        bill += `TOTAL ITEMS COLLECTED: ${String(state.ideas.length).padStart(9, ' ')}\n`;
+        bill += `================================\n`;
+        bill += `       THANK YOU FOR SAVING     \n`;
+        bill += `================================\`\`\``;
+
+        sendToExternal(bill);
+    }
+
+    // --- RECEIPTS GENERATION (TIMEBOXING SCHEDULE) ---
+    function exportTimeboxToBillFormat() {
+        if (state.timebox.length === 0) {
+            alert("Your Time Boxing schedule is empty.");
+            return;
+        }
+        const dateStr = new Date().toLocaleDateString('id-ID');
+        const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        
+        let bill = `\`\`\`\n`;
+        bill += `================================\n`;
+        bill += `     TIMEBOX SCHEDULE BILL      \n`;
+        bill += `================================\n`;
+        bill += `Date: ${dateStr}      Time: ${timeStr}\n`;
+        bill += `Ref No: SCH-${Math.floor(1000 + Math.random() * 9000)}\n`;
+        bill += `--------------------------------\n`;
+
+        state.timebox.forEach((item) => {
+            bill += `[${item.time}] TASK: ${item.task.toUpperCase()}\n`;
+            if (item.notes) {
+                bill += `       >> Detail: ${item.notes}\n`;
+            }
+            bill += `--------------------------------\n`;
+        });
+
+        bill += `TOTAL BLOCKS ALLOCATED: ${String(state.timebox.length).padStart(8, ' ')}\n`;
+        bill += `================================\n`;
+        bill += `      EXECUTE WITH PURPOSE      \n`;
+        bill += `================================\`\`\``;
+
+        sendToExternal(bill);
+    }
+
+    function sendToExternal(textData) {
+        navigator.clipboard.writeText(textData).then(() => {
+            const encoded = encodeURIComponent(textData);
+            window.open(`https://api.whatsapp.com/send?text=${encoded}`, '_blank');
+        }).catch(() => {
+            const encoded = encodeURIComponent(textData);
+            window.open(`https://api.whatsapp.com/send?text=${encoded}`, '_blank');
+        });
+    }
+
+    // --- RECEIPT PARSER ENGINE ---
+    function importFromBillFormat() {
+        const rawText = prompt("📥 PASTE THE SYSTEM STORE RECEIPT TEXT HERE:");
+        if (!rawText || rawText.trim() === "") return;
+
+        const lines = rawText.split('\n');
+        let parsedIdeas = [];
+        let activeIdea = null;
+
+        lines.forEach(line => {
+            let txt = line.trim();
+            let itemMatch = txt.match(/^\d+[\.\s\-)]+\s*\[IDEA\]\s*(.+)$/i);
+            
+            if (itemMatch) {
+                if (activeIdea) parsedIdeas.push(activeIdea);
+                activeIdea = {
+                    id: Date.now() + Math.random(),
+                    title: itemMatch[1].trim(),
+                    desc: ""
+                };
+            } 
+            else if (txt.includes(">> Note:") && activeIdea) {
+                let noteContent = txt.split(/>>\s*Note:\s*/i)[1];
+                if (noteContent) activeIdea.desc = noteContent.trim();
+            }
+            else if (txt.length > 2 && 
+                     !txt.includes('===') && 
+                     !txt.includes('---') && 
+                     !txt.toUpperCase().includes('RECEIPT') && 
+                     !txt.toUpperCase().includes('TOTAL ITEMS') && 
+                     !txt.toUpperCase().includes('THANK YOU') && 
+                     !txt.toUpperCase().startsWith('DATE:')) {
+                
+                if (activeIdea && !activeIdea.desc) {
+                    activeIdea.desc = txt;
+                } else {
+                    if (activeIdea) parsedIdeas.push(activeIdea);
+                    activeIdea = {
+                        id: Date.now() + Math.random(),
+                        title: txt.replace(/^[\s*\-•♦○🚀💡✅\d+\.\)]+/, '').trim(),
+                        desc: ""
+                    };
+                }
+            }
+        });
+
+        if (activeIdea) parsedIdeas.push(activeIdea);
+
+        if (parsedIdeas.length > 0) {
+            state.ideas = state.ideas.concat(parsedIdeas);
+            syncStorage(); renderIdeas();
+            alert(`🎉 Successfully read receipt data! Imported ${parsedIdeas.length} idea cards.`);
+        } else {
+            alert("Unable to decode receipt layout structure. Please ensure the entire block text content was pasted.");
+        }
+    }
+
+    // --- PIPELINE 1: MOVE FROM IDEA VAULT TO TO-DO LIST ---
+    window.pipelineToTodo = function(id) {
+        const index = state.ideas.findIndex(item => item.id === id);
+        if (index === -1) return;
+
+        const targetIdea = state.ideas[index];
+        state.todo.push({
+            id: Date.now(),
+            text: targetIdea.title,
+            contextDesc: targetIdea.desc || ""
+        });
+        state.ideas.splice(index, 1);
+        syncStorage(); renderAll();
+    }
+
+    // --- 2. TO-DO SPACE EXECUTION ---
+    function addTodo() {
+        const text = document.getElementById('todoInput').value.trim();
+        if (!text) return;
+        state.todo.push({ id: Date.now(), text: text, contextDesc: "" });
+        document.getElementById('todoInput').value = '';
+        syncStorage(); renderTodo();
+    }
+
+    function renderTodo() {
+        const container = document.getElementById('todoList');
+        container.innerHTML = state.todo.length === 0 ? '<p class="empty-text">No tasks active.</p>' : '';
+        
+        state.todo.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'trello-card';
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="card-title-text">${item.text}</span>
+                    <button class="btn-danger-card" onclick="deleteItem('todo', ${item.id})">✕</button>
+                </div>
+                ${item.contextDesc ? `<div class="card-desc">${item.contextDesc}</div>` : ''}
+                <button class="btn-action" style="background-color:#10b981;" onclick="pipelineToTimebox(${item.id})">⏰ Schedule Block ➔</button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // --- PIPELINE 2: MOVE TO TIMEBOX ---
+    window.pipelineToTimebox = function(id) {
+        const index = state.todo.findIndex(item => item.id === id);
+        if (index === -1) return;
+
+        const targetTodo = state.todo[index];
+        const assignedTime = prompt(`Set execution hour for task: "${targetTodo.text}"\n(e.g., 09:00 or 14:30)`);
+        if (!assignedTime) return;
+
+        state.timebox.push({
+            id: Date.now(),
+            time: assignedTime,
+            task: targetTodo.text,
+            notes: targetTodo.contextDesc
+        });
+
+        state.timebox.sort((a, b) => a.time.localeCompare(b.time));
+        state.todo.splice(index, 1);
+        syncStorage(); renderAll();
+    }
+
+    // --- 3. TIMEBOX DISPLAY ---
+    function renderTimebox() {
+        const container = document.getElementById('timeboxList');
+        container.innerHTML = state.timebox.length === 0 ? '<p class="empty-text">Schedule clear.</p>' : '';
+        
+        state.timebox.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'trello-card';
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="time-badge">${item.time}</span>
+                    <button class="btn-danger-card" onclick="deleteItem('timebox', ${item.id})">✕</button>
+                </div>
+                <div class="card-title-text" style="margin-top:4px;">${item.task}</div>
+                ${item.notes ? `<div class="card-desc">${item.notes}</div>` : ''}
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // --- UTILITIES ---
+    window.deleteItem = function(category, id) {
+        state[category] = state[category].filter(item => item.id !== id);
+        syncStorage(); renderAll();
+    };
+
+    window.clearAllData = function() {
+        if (confirm("Reset layout pipeline? This completely empties your local storage state data arrays.")) {
+            state = { ideas: [], todo: [], timebox: [] };
+            syncStorage(); renderAll();
+        }
+    };
+</script>
+
+</body>
+</html>
