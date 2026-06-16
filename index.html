@@ -146,6 +146,31 @@
         .card-desc { font-size: 12px; color: #64748b; line-height: 1.4; }
         .time-badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; width: fit-content; }
         .empty-text { color: #64748b; text-align: center; font-size: 13px; margin: 20px 0; }
+        
+        /* New custom styling for inline layout components */
+        .inline-time-container {
+            margin-top: 8px;
+            display: flex;
+            gap: 6px;
+        }
+        .inline-time-container input {
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+        .inline-time-container button {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .receipt-import-box {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 5px;
+        }
     </style>
 </head>
 <body>
@@ -170,7 +195,16 @@
                 <span>📱 Export/ Import your Idea</span>
                 <div class="btn-group">
                     <button class="btn-receipt" onclick="exportIdeasToBillFormat()">📩 Get Receipt</button>
-                    <button class="btn-read" onclick="importFromBillFormat()">📥 Read Receipt</button>
+                    <button class="btn-read" onclick="toggleImportArea()">📥 Read Receipt</button>
+                </div>
+                
+                <!-- Desktop-friendly receipt injection container -->
+                <div id="receiptImportArea" class="receipt-import-box" style="display: none;">
+                    <textarea id="receiptTextArea" rows="3" placeholder="Paste whole system store receipt text container here..."></textarea>
+                    <div class="btn-group">
+                        <button class="btn-read" onclick="importFromBillFormat()">Process</button>
+                        <button class="btn-reset" style="background-color:#94a3b8; padding:6px;" onclick="toggleImportArea()">Cancel</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -322,10 +356,20 @@
         });
     }
 
-    // --- RECEIPT PARSER ENGINE ---
+    // Toggle view of inline receipt engine field
+    function toggleImportArea() {
+        const area = document.getElementById('receiptImportArea');
+        area.style.display = area.style.display === 'none' ? 'flex' : 'none';
+        document.getElementById('receiptTextArea').value = '';
+    }
+
+    // --- RECEIPT PARSER ENGINE (Desktop Native Friendly) ---
     function importFromBillFormat() {
-        const rawText = prompt("📥 PASTE THE SYSTEM STORE RECEIPT TEXT HERE:");
-        if (!rawText || rawText.trim() === "") return;
+        const rawText = document.getElementById('receiptTextArea').value;
+        if (!rawText || rawText.trim() === "") {
+            alert("Please paste data layout content before processing.");
+            return;
+        }
 
         const lines = rawText.split('\n');
         let parsedIdeas = [];
@@ -373,6 +417,7 @@
         if (parsedIdeas.length > 0) {
             state.ideas = state.ideas.concat(parsedIdeas);
             syncStorage(); renderIdeas();
+            toggleImportArea();
             alert(`🎉 Successfully read receipt data! Imported ${parsedIdeas.length} idea cards.`);
         } else {
             alert("Unable to decode receipt layout structure. Please ensure the entire block text content was pasted.");
@@ -388,7 +433,8 @@
         state.todo.push({
             id: Date.now(),
             text: targetIdea.title,
-            contextDesc: targetIdea.desc || ""
+            contextDesc: targetIdea.desc || "",
+            showTimeInput: false
         });
         state.ideas.splice(index, 1);
         syncStorage(); renderAll();
@@ -398,7 +444,7 @@
     function addTodo() {
         const text = document.getElementById('todoInput').value.trim();
         if (!text) return;
-        state.todo.push({ id: Date.now(), text: text, contextDesc: "" });
+        state.todo.push({ id: Date.now(), text: text, contextDesc: "", showTimeInput: false });
         document.getElementById('todoInput').value = '';
         syncStorage(); renderTodo();
     }
@@ -410,26 +456,55 @@
         state.todo.forEach(item => {
             const card = document.createElement('div');
             card.className = 'trello-card';
+            
+            // Render either the main action button or the inline data collector state
+            let actionAreaHTML = `
+                <button class="btn-action" style="background-color:#10b981;" onclick="toggleTimeInput(${item.id})">⏰ Schedule Block ➔</button>
+            `;
+            
+            if (item.showTimeInput) {
+                actionAreaHTML = `
+                    <div class="inline-time-container">
+                        <input type="text" id="timeInput-${item.id}" placeholder="e.g., 09:00" autofocus>
+                        <button class="btn-save" style="width:auto;" onclick="confirmTimebox(${item.id})">OK</button>
+                        <button class="btn-reset" style="padding:6px 10px;" onclick="toggleTimeInput(${item.id})">✕</button>
+                    </div>
+                `;
+            }
+
             card.innerHTML = `
                 <div class="card-header">
                     <span class="card-title-text">${item.text}</span>
                     <button class="btn-danger-card" onclick="deleteItem('todo', ${item.id})">✕</button>
                 </div>
                 ${item.contextDesc ? `<div class="card-desc">${item.contextDesc}</div>` : ''}
-                <button class="btn-action" style="background-color:#10b981;" onclick="pipelineToTimebox(${item.id})">⏰ Schedule Block ➔</button>
+                ${actionAreaHTML}
             `;
             container.appendChild(card);
         });
     }
 
-    // --- PIPELINE 2: MOVE TO TIMEBOX ---
-    window.pipelineToTimebox = function(id) {
+    // Toggle the time layout inside target tasks row
+    window.toggleTimeInput = function(id) {
+        const index = state.todo.findIndex(item => item.id === id);
+        if (index === -1) return;
+        state.todo[index].showTimeInput = !state.todo[index].showTimeInput;
+        renderTodo();
+    }
+
+    // --- PIPELINE 2: MOVE TO TIMEBOX (Desktop App Friendly Fix) ---
+    window.confirmTimebox = function(id) {
         const index = state.todo.findIndex(item => item.id === id);
         if (index === -1) return;
 
         const targetTodo = state.todo[index];
-        const assignedTime = prompt(`Set execution hour for task: "${targetTodo.text}"\n(e.g., 09:00 or 14:30)`);
-        if (!assignedTime) return;
+        const inputField = document.getElementById(`timeInput-${id}`);
+        const assignedTime = inputField ? inputField.value.trim() : "";
+        
+        if (!assignedTime) {
+            alert("Please enter a execution time value (e.g., 09:00 or 14:00).");
+            return;
+        }
 
         state.timebox.push({
             id: Date.now(),
